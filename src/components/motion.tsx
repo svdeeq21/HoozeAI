@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Lenis from "lenis";
 
 const reducedMotion = () =>
@@ -16,8 +16,12 @@ export function SmoothScroll() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+    const lock = (e: Event) =>
+      (e as CustomEvent<boolean>).detail ? lenis.stop() : lenis.start();
+    window.addEventListener("hz-scroll-lock", lock);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("hz-scroll-lock", lock);
       lenis.destroy();
     };
   }, []);
@@ -40,11 +44,11 @@ export function ScrollProgress() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2px] bg-line/40"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-px"
     >
       <div
         ref={ref}
-        className="h-full origin-left bg-amber"
+        className="h-full origin-left bg-[linear-gradient(90deg,var(--gold-lo),var(--gold-hi))]"
         style={{ transform: "scaleX(0)" }}
       />
     </div>
@@ -55,11 +59,17 @@ export function ScrollProgress() {
 export function SplitWords({
   text,
   className = "",
+  wordClassName = "",
   delay = 0,
+  immediate = false,
 }: {
   text: string;
   className?: string;
+  /** applied to each word (use for gradient text, which can't cross transformed children) */
+  wordClassName?: string;
   delay?: number;
+  /** above the fold: animate with CSS on first paint instead of waiting for JS */
+  immediate?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const [on, setOn] = useState(false);
@@ -84,21 +94,28 @@ export function SplitWords({
   }, []);
   return (
     <span ref={ref} className={className} aria-label={text}>
-      {text.split(" ").map((w, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
-        >
-          <span
-            className="inline-block transition-transform duration-[900ms] ease-[cubic-bezier(.2,.8,.2,1)]"
-            style={{
-              transform: on ? "none" : "translateY(112%)",
-              transitionDelay: `${delay + i * 55}ms`,
-            }}
-          >
-            {w}&nbsp;
+      {text.split(" ").map((w, i, all) => (
+        <span key={i} aria-hidden>
+          <span className="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pr-[0.04em] -mr-[0.04em]">
+            <span
+              className={
+                immediate
+                  ? `word-rise inline-block ${wordClassName}`
+                  : `inline-block transition-transform duration-[1000ms] ease-[cubic-bezier(.2,.8,.2,1)] ${wordClassName}`
+              }
+              style={
+                immediate
+                  ? { animationDelay: `${delay + i * 60}ms` }
+                  : {
+                      transform: on ? "none" : "translateY(112%)",
+                      transitionDelay: `${delay + i * 60}ms`,
+                    }
+              }
+            >
+              {w}
+            </span>
           </span>
+          {i < all.length - 1 ? " " : null}
         </span>
       ))}
     </span>
@@ -113,7 +130,7 @@ export function DotField({ className = "" }: { className?: string }) {
     const host = c?.parentElement;
     if (!c || !host) return;
     const ctx = c.getContext("2d")!;
-    const GAP = 30;
+    const GAP = 34;
     let w = 0,
       h = 0,
       dpr = 1,
@@ -145,8 +162,8 @@ export function DotField({ className = "" }: { className?: string }) {
             py = y + (d ? (dy / d) * k * 9 : 0);
           ctx.fillStyle =
             k > 0.02
-              ? `rgba(245,166,35,${0.18 + k * 0.7})`
-              : "rgba(240,237,232,0.10)";
+              ? `rgba(214,176,114,${0.16 + k * 0.6})`
+              : "rgba(243,238,229,0.07)";
           ctx.beginPath();
           ctx.arc(px, py, 1.1 + k * 1.6, 0, 6.283);
           ctx.fill();
@@ -200,10 +217,10 @@ export function Magnetic() {
       return;
     const move = (e: PointerEvent) => {
       const el = (e.target as HTMLElement | null)?.closest?.(
-        ".btn-amber",
+        ".btn-gold",
       ) as HTMLElement | null;
       document
-        .querySelectorAll<HTMLElement>(".btn-amber[data-mag]")
+        .querySelectorAll<HTMLElement>(".btn-gold[data-mag]")
         .forEach((b) => {
           if (b !== el) {
             b.style.transform = "";
@@ -213,10 +230,73 @@ export function Magnetic() {
       if (!el) return;
       const r = el.getBoundingClientRect();
       el.setAttribute("data-mag", "1");
-      el.style.transform = `translate(${(e.clientX - (r.left + r.width / 2)) * 0.12}px, ${(e.clientY - (r.top + r.height / 2)) * 0.2}px)`;
+      el.style.transform = `translate(${(e.clientX - (r.left + r.width / 2)) * 0.1}px, ${(e.clientY - (r.top + r.height / 2)) * 0.18}px)`;
     };
     document.addEventListener("pointermove", move);
     return () => document.removeEventListener("pointermove", move);
   }, []);
   return null;
+}
+
+/** Cursor spotlight on .lux-card surfaces (sets --mx/--my). Fine pointers only. */
+export function Spotlight() {
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const move = (e: PointerEvent) => {
+      const card = (e.target as HTMLElement | null)?.closest?.(
+        ".lux-card",
+      ) as HTMLElement | null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => document.removeEventListener("pointermove", move);
+  }, []);
+  return null;
+}
+
+/** Fade / rise / un-blur when scrolled into view. */
+export function Reveal({
+  children,
+  className = "",
+  delay = 0,
+  as: Tag = "div",
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  as?: "div" | "section" | "header" | "li";
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reducedMotion()) {
+      setInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) {
+          setInView(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <Tag
+      ref={ref as never}
+      className={`reveal ${inView ? "in" : ""} ${className}`}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+    >
+      {children}
+    </Tag>
+  );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircle, Play } from "lucide-react";
 import { TryHooze } from "./try-hooze";
 import { ScenarioDemo } from "./scripted-demo";
 
@@ -63,7 +63,7 @@ const NICHES: Niche[] = [
 ];
 
 export function TryDemoSection() {
-  const [id, setId] = useState<Niche["id"]>("realestate");
+  const [id, setId] = useState<Niche["id"]>("restaurant");
   const [mode, setMode] = useState<"watch" | "live">("watch");
   const niche = NICHES.find((n) => n.id === id)!;
 
@@ -80,106 +80,143 @@ export function TryDemoSection() {
   }, []);
 
   return (
-    <section id="try" className="border-b border-line py-28">
-      <div className="container-wrap">
-        <p className="eyebrow border-l-2 border-amber pl-3">
-          03 — See it in your industry
-        </p>
-        <h2 className="display mt-5 max-w-3xl text-4xl sm:text-5xl lg:text-6xl text-ink">
-          The conversation changes with the business.{" "}
-          <span className="font-serif font-normal italic tracking-normal text-amber">
-            So does everything behind it.
-          </span>
-        </h2>
+    <section
+      id="demo"
+      aria-labelledby="demo-title"
+      className="section-y relative overflow-hidden border-t border-line"
+    >
+      <div
+        aria-hidden
+        className="gold-glow pointer-events-none absolute -right-40 top-40 h-[640px] w-[640px] opacity-60"
+      />
+      <div className="container-wrap relative">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div className="max-w-3xl">
+            <p className="eyebrow">Live demo</p>
+            <h2 id="demo-title" className="h-section mt-6 text-ink">
+              Watch it sell.{" "}
+              <em className="text-gold pr-[0.06em]">Then try it yourself.</em>
+            </h2>
+            <p className="lede mt-6 max-w-2xl">
+              Pick an industry. Watch a conversation build a lead record in real
+              time, or type like a customer and talk to the live assistant.
+            </p>
+          </div>
+          <div
+            className="inline-flex w-full rounded-full border border-line-2 bg-surface/60 p-1 text-[14px] sm:w-auto"
+            role="group"
+            aria-label="Demo mode"
+          >
+            {(
+              [
+                ["watch", "Watch it run", Play],
+                ["live", "Try it yourself", MessageCircle],
+              ] as const
+            ).map(([m, label, Icon]) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                aria-pressed={mode === m}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-5 transition-all duration-300 sm:flex-none ${mode === m ? "bg-ink text-bg shadow-[0_6px_20px_-8px_rgba(0,0,0,.8)]" : "text-muted hover:text-ink"}`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <div
-          role="tablist"
-          aria-label="Demo industry"
-          className="mt-12 flex flex-wrap gap-x-8 gap-y-2 border-b border-line"
-        >
-          {NICHES.map((n) => (
-            <button
-              key={n.id}
-              role="tab"
-              aria-selected={n.id === id}
-              onClick={() => {
-                setId(n.id);
-                setMode("watch");
-              }}
-              className={`-mb-px border-b-2 pb-3 text-sm transition-colors ${n.id === id ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}
-            >
-              {n.name}
-            </button>
-          ))}
+        <div className="relative mt-12 -mx-[clamp(1.25rem,4vw,2.5rem)] sm:mx-0">
+          <div
+            role="tablist"
+            aria-label="Demo industry"
+            className="no-scrollbar flex snap-x gap-2 overflow-x-auto px-[clamp(1.25rem,4vw,2.5rem)] sm:flex-wrap sm:px-0"
+          >
+            {NICHES.map((n) => {
+              const on = n.id === id;
+              return (
+                <button
+                  key={n.id}
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => {
+                    setId(n.id);
+                    setMode("watch");
+                  }}
+                  className={`min-h-11 shrink-0 snap-start rounded-full border px-5 text-[14px] transition-all duration-300 ${on ? "border-gold/60 bg-gold/10 text-ink" : "border-line-2 text-muted hover:border-line-2 hover:text-ink"}`}
+                >
+                  {n.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div
           key={id}
-          className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] animate-[hz-fade_.4s_ease-out]"
+          className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-14 animate-[hz-fade_.5s_ease-out]"
         >
-          <div>
-            <h3 className="font-serif text-4xl tracking-tight">{niche.name}</h3>
-            <p className="mt-4 max-w-md leading-relaxed text-muted">
+          <div className="lg:pt-4">
+            <h3 className="font-serif text-[clamp(2rem,3vw,2.75rem)] leading-none tracking-tight">
+              {niche.name}
+            </h3>
+            <p className="mt-5 max-w-md leading-relaxed text-muted">
               {niche.problem}
             </p>
-            <ol className="mt-8 divide-y divide-line border-y border-line">
+            <ol className="mt-8 border-t border-line">
               {niche.workflow.map((w, i) => (
                 <li
                   key={w}
-                  className="grid grid-cols-[2rem_1fr] gap-3 py-3.5 text-sm"
+                  className="grid grid-cols-[2.25rem_1fr] gap-3 border-b border-line py-4 text-[15px]"
                 >
-                  <span className="font-mono text-xs text-amber">
+                  <span className="font-mono text-[12px] leading-6 text-gold">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="text-ink/90">{w}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-6 border-l-2 border-line pl-4 text-xs leading-relaxed text-muted">
+            <p className="mt-6 text-[13px] leading-relaxed text-faint">
               {niche.note}
             </p>
-            <a href="#brief" className="btn-amber mt-8">
+            <a href="#brief" className="link-gold mt-4">
               Discuss {niche.name.toLowerCase()}{" "}
               <ArrowRight className="h-4 w-4" />
             </a>
           </div>
 
           <div>
-            <div
-              className="mb-6 inline-flex rounded-lg border border-line p-1 text-sm"
-              role="group"
-              aria-label="Demo mode"
-            >
-              {(
-                [
-                  ["watch", "Watch it run"],
-                  ["live", "Try it yourself"],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  aria-pressed={mode === m}
-                  className={`rounded-md px-4 py-1.5 transition-colors ${mode === m ? "bg-surface-2 text-ink" : "text-muted hover:text-ink"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
             {mode === "watch" ? (
               <ScenarioDemo key={id} scenarioId={id} />
             ) : (
-              <div className="grid items-start gap-8 lg:grid-cols-[auto_1fr]">
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[326px_minmax(0,1fr)] lg:gap-10">
                 <TryHooze key={id} personaId={id} />
-                <p className="max-w-xs text-sm leading-relaxed text-muted">
-                  Type like a real customer. This chat is answered by the live
-                  assistant on{" "}
-                  {id === "realestate"
-                    ? "sample listings"
-                    : "sample business information"}
-                  , so it can be wrong or slow. It is a demo of the approach,
-                  not a real business.
-                </p>
+                <div className="lux-card p-6 sm:p-7">
+                  <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-gold">
+                    Live assistant
+                  </p>
+                  <p className="mt-4 text-[15px] leading-relaxed text-muted">
+                    Type like a real customer. This chat is answered by the live
+                    assistant using{" "}
+                    {id === "realestate"
+                      ? "sample listings"
+                      : "sample business information"}
+                    , so it can occasionally be slow or wrong. It shows the
+                    approach, not a real business.
+                  </p>
+                  <ul className="mt-6 space-y-3 border-t border-line pt-6 text-[14px] text-ink/85">
+                    {[
+                      "Ask about prices, availability or options",
+                      "Push back on the price",
+                      "Change your mind halfway through",
+                    ].map((t) => (
+                      <li key={t} className="flex gap-3">
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-gold" />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
           </div>

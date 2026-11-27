@@ -31,7 +31,7 @@ export const PhoneFrame = forwardRef<
   return (
     <div
       ref={ref}
-      className={`relative mx-auto w-[300px] sm:w-[326px] ${className}`}
+      className={`relative mx-auto w-full max-w-[326px] ${className}`}
       style={
         tilt
           ? { transform: "perspective(1600px) rotateY(-7deg) rotateX(2deg)" }
